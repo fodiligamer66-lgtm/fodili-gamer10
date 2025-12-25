@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة الألعاب الكبرى</title>
+    <style>
+        body { font-family: sans-serif; background-color: #0f172a; color: white; margin: 0; text-align: center; }
+        header { background: #1e293b; padding: 20px; border-bottom: 3px solid #ff3e3e; }
+        .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; padding: 20px; }
+        .game-card { background: #1e293b; border-radius: 10px; cursor: pointer; transition: 0.3s; padding: 10px; }
+        .game-card:hover { transform: scale(1.05); background: #334155; }
+        .game-card img { width: 100%; border-radius: 8px; }
+        #game-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 1000; flex-direction: column; }
+        iframe { width: 100%; height: 90%; border: none; }
+        .close-btn { background: #ff3e3e; color: white; padding: 15px; cursor: pointer; border: none; font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🎮 بوابة الألعاب الكبرى</h1>
+    <p>أكثر من 500 لعبة تعمل الآن</p>
+</header>
+
+<div class="game-grid" id="games-list">
+    </div>
+
+<div id="game-overlay">
+    <button class="close-btn" onclick="closeGame()">❌ إغلاق اللعبة</button>
+    <iframe id="game-iframe" src=""></iframe>
+</div>
+
+<script>
+    // استخدمنا سيرفر GameDistribution لأنه يسمح بالجلب المباشر أحياناً
+    const api_url = "https://catalog.api.gamedistribution.com/api/v2.0/rss/all/?collection=all&type=all&amount=100&format=json";
+
+    async function getGames() {
+        try {
+            const response = await fetch(api_url);
+            const data = await response.json();
+            const grid = document.getElementById('games-list');
+            
+            data.forEach(game => {
+                const card = document.createElement('div');
+                card.className = 'game-card';
+                card.innerHTML = `
+                    <img src="${game.Asset[0]}" alt="${game.Title}">
+                    <p>${game.Title}</p>
+                `;
+                card.onclick = () => {
+                    document.getElementById('game-iframe').src = game.Url;
+                    document.getElementById('game-overlay').style.display = 'flex';
+                };
+                grid.appendChild(card);
+            });
+        } catch (e) {
+            // إذا فشل الـ API، سنعرض ألعاباً يدوية لضمان عمل الموقع
+            showBackupGames();
+        }
+    }
+
+    function showBackupGames() {
+        const grid = document.getElementById('games-list');
+        const backup = [
+            {t: "Subway Surfers", i: "https://img.gamedistribution.com/c65993bc929749559c3395d82068f36c-512x384.jpeg", u: "https://html5.gamedistribution.com/c65993bc929749559c3395d82068f36c/"},
+            {t: "Moto X3M", i: "https://img.gamedistribution.com/2873406f698e4d308006fd9646808799-512x384.jpeg", u: "https://html5.gamedistribution.com/2873406f698e4d308006fd9646808799/"},
+            {t: "Temple Run", i: "https://img.gamedistribution.com/568858348a27438186259f97258356c2-512x384.jpeg", u: "https://html5.gamedistribution.com/568858348a27438186259f97258356c2/"}
+        ];
+        backup.forEach(g => {
+            const card = document.createElement('div');
+            card.className = 'game-card';
+            card.innerHTML = `<img src="${g.i}"><p>${g.t}</p>`;
+            card.onclick = () => {
+                document.getElementById('game-iframe').src = g.u;
+                document.getElementById('game-overlay').style.display = 'flex';
+            };
+            grid.appendChild(card);
+        });
+    }
+
+    function closeGame() {
+        document.getElementById('game-overlay').style.display = 'none';
+        document.getElementById('game-iframe').src = '';
+    }
+
+    getGames();
+</script>
+
+</body>
+</html>
